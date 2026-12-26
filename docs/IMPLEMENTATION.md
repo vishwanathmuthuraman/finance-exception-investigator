@@ -10,6 +10,7 @@ This is the first implemented offline slice. “Complete” below means the boun
 | C02 | Reconcile explicit references conservatively | Complete for this slice | Supplier-scoped normalized references, exact balances, overdue dates, duplicate invoices, missing/ambiguous links and field-cited findings. |
 | C03 | Package, test and document the slice | Complete for this slice | Independent Python package, packaged existing schema resources, locked dependencies, CLI error behavior, behavioral tests, CI and captured demo evidence. |
 | M1 / FR-03 (store slice) | Immutable source hashes and bundle identity | Complete for this slice | Local SQLite store: SHA-256 of exact delivered bytes (CSV: ordered per-file hashes), canonical content digest that excludes physical provenance, identical redelivery is a no-op, reformatted deliveries are recorded under the same identity, and changed content under an existing bundle ID is rejected without storing it. |
+| M1 / FR-03 (CLI slice) | Import into the store from the command line | Complete for this slice | `fei import <input> --store <file>` reports `imported`, `known_content_new_delivery` or `already_imported`; a conflict exits 3 and an unusable store exits 4, with JSON errors on stderr. |
 
 Source: [core](../src/finance_exception_investigator/core.py), [contracts/utilities](../src/finance_exception_investigator/common.py), [CLI](../src/finance_exception_investigator/cli.py), [behavioral tests](../tests/test_core.py), [CLI tests](../tests/test_cli.py), [store](../src/finance_exception_investigator/store.py), [store tests](../tests/test_store.py). Runtime selection is recorded in [ADR 0001](decisions/0001-offline-core.md).
 
@@ -33,7 +34,13 @@ Observed demo: The overdue partial-payment case retains its exact outstanding ba
 
 Commands actually run in this revision: `uv run --locked ruff format src tests`, `uv run --locked ruff check src tests`, `uv run --locked pytest -q`, `python scripts/check_public_docs.py`. Observed: Ruff passed; **36 tests passed** (27 earlier plus 9 in `tests/test_store.py`); the documentation check completed. Python/OS of this run were not separately recorded here, and the wheel/installed-package check is left to the post steps. The earlier verification record above was not regenerated.
 
-Limits: the store is not wired into the CLI; no run, link or finding persistence; no concurrency or crash-recovery testing; bundle versioning is only the rejection of conflicts; CSV delivery bytes are stored in a canonical JSON wrapper rather than the original files; unit tests are not performance or production evidence.
+Limits: no run, link or finding persistence; no concurrency or crash-recovery testing; bundle versioning is only the rejection of conflicts; CSV delivery bytes are stored in a canonical JSON wrapper rather than the original files; unit tests are not performance or production evidence.
+
+## Command-line import evidence (FR-03) — 26 December 2026
+
+Commands run on Python 3.12.13, Darwin: `uv run --locked ruff format src tests`, `ruff check src tests`, `pytest -q --cov`, `scripts/check_public_docs.py`, and the test suite against a freshly installed wheel. Observed: **43 tests passed** (36 earlier plus 7 in `tests/test_cli.py`) with 91.57% branch-aware coverage. The new tests cover repeat import across separate invocations, a CSV delivery of known content, a rejected conflict that stores nothing, a missing input, a file that is not a SQLite store, and misuse of `--store`.
+
+Limits: an input that exists but fails validation can leave a new, empty store file behind. Concurrent imports and interrupted writes are not tested. `reconcile` does not read from the store.
 
 ## Relationship to the full plan
 
@@ -49,7 +56,7 @@ All example records and observations are synthetic. No network integration or ex
 
 ## Next implementation steps
 
-1. Expose the store through the CLI, persist runs/findings, and add physical multiline CSV provenance tests (source hashes and repeat/conflict handling exist; see above).
+1. Persist runs/findings and add physical multiline CSV provenance tests (source hashes, repeat/conflict handling and CLI import exist; see above).
 2. Implement the specified conservative fallback matcher with ambiguity tests, then append reviewer decisions without changing source findings.
 3. Add a faithful escaped export and complete the independent evaluation projection before expanding the corpus.
 
