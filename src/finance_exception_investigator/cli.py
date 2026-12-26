@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import core
 from .common import ContractError, read_json
-from .store import BundleStore, ConflictError
+from .store import BundleStore, ConflictError, NotAStoreError
 
 
 def _error(code, message, status):
@@ -55,6 +55,8 @@ def main(argv=None):
         return 0
     except ConflictError as exc:
         return _error("conflict", str(exc), 3)
+    except NotAStoreError as exc:
+        return _error("store_unavailable", str(exc), 4)
     except sqlite3.Error:
         return _error("store_unavailable", "store could not be opened or written", 4)
     except (ContractError, ValueError, OSError) as exc:

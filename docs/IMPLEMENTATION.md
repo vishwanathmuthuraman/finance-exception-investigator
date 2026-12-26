@@ -38,7 +38,7 @@ Limits: no run, link or finding persistence; no concurrency or crash-recovery te
 
 ## Command-line import evidence (FR-03) — 26 December 2026
 
-Commands run on Python 3.12.13, Darwin: `uv run --locked ruff format src tests`, `ruff check src tests`, `pytest -q --cov`, `scripts/check_public_docs.py`, and the test suite against a freshly installed wheel. Observed: **43 tests passed** (36 earlier plus 7 in `tests/test_cli.py`) with 91.57% branch-aware coverage. The new tests cover repeat import across separate invocations, a CSV delivery of known content, a rejected conflict that stores nothing, a missing input, a file that is not a SQLite store, and misuse of `--store`.
+Commands run on Python 3.12.13, Darwin: `uv run --locked ruff format src tests`, `ruff check src tests`, `pytest -q --cov`, `scripts/check_public_docs.py`, and the test suite against a freshly installed wheel. Observed: **44 tests passed** (36 earlier plus 8 in `tests/test_cli.py`) with 91.80% branch-aware coverage. The new tests cover repeat import across separate invocations, a CSV delivery of known content, a rejected conflict that stores nothing, a missing input, a file that is not a SQLite store, an unrelated SQLite database that must gain no tables, and misuse of `--store`.
 
 Limits: an input that exists but fails validation can leave a new, empty store file behind. Concurrent imports and interrupted writes are not tested. `reconcile` does not read from the store.
 

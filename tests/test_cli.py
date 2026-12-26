@@ -101,6 +101,17 @@ def test_file_that_is_not_a_store_is_reported_and_left_unchanged(tmp_path, capsy
     assert database.read_bytes() == before
 
 
+def test_unrelated_database_is_refused_and_gains_no_tables(tmp_path, capsys):
+    database = tmp_path / "other.db"
+    with closing(sqlite3.connect(database)) as db:
+        db.execute("CREATE TABLE unrelated (value TEXT)")
+        db.commit()
+    before = database.read_bytes()
+    status, error, _ = run_import(CLEAN, database, capsys)
+    assert (status, error["code"]) == (4, "store_unavailable")
+    assert database.read_bytes() == before
+
+
 @pytest.mark.parametrize(
     "arguments",
     [["import", str(CLEAN)], ["reconcile", str(CLEAN), "--store", "unused.db"]],
