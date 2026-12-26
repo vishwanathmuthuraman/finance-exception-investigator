@@ -12,6 +12,10 @@ class ConflictError(ContractError):
     """The bundle ID already exists with different canonical content."""
 
 
+class NotAStoreError(ContractError):
+    """The SQLite file already holds something other than an evidence store."""
+
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS bundles (
     bundle_id TEXT PRIMARY KEY,
@@ -48,8 +52,18 @@ def source_sha256(path):
 class BundleStore:
     def __init__(self, database=":memory:"):
         self.db = sqlite3.connect(database)
-        self.db.execute("PRAGMA foreign_keys = ON")
-        self.db.executescript(SCHEMA)
+        try:
+            tables = {
+                row[0]
+                for row in self.db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            }
+            if tables and not {"bundles", "deliveries"} <= tables:
+                raise NotAStoreError("file is a database but not an evidence store")
+            self.db.execute("PRAGMA foreign_keys = ON")
+            self.db.executescript(SCHEMA)
+        except Exception:
+            self.db.close()
+            raise
 
     def close(self):
         self.db.close()
