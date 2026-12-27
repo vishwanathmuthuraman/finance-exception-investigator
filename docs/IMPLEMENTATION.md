@@ -40,7 +40,15 @@ Limits: no run, link or finding persistence; no concurrency or crash-recovery te
 
 Commands run on Python 3.12.13, Darwin: `uv run --locked ruff format src tests`, `ruff check src tests`, `pytest -q --cov`, `scripts/check_public_docs.py`, and the test suite against a freshly installed wheel. Observed: **44 tests passed** (36 earlier plus 8 in `tests/test_cli.py`) with 91.80% branch-aware coverage. The new tests cover repeat import across separate invocations, a CSV delivery of known content, a rejected conflict that stores nothing, a missing input, a file that is not a SQLite store, an unrelated SQLite database that must gain no tables, and misuse of `--store`.
 
-Limits: an input that exists but fails validation can leave a new, empty store file behind. Concurrent imports and interrupted writes are not tested. `reconcile` does not read from the store.
+Limits (the empty-store limit was fixed later; see the 27 December 2026 section): concurrent imports and interrupted writes are not tested. `reconcile` does not read from the store.
+
+## Import leaves no empty store on invalid input — 27 December 2026
+
+Added: `fei import` now validates the input before opening the store, so input that fails validation never creates a store file. No file is ever deleted, which avoids a race between overlapping imports. Two tests were added in `tests/test_cli.py`: one checks that no store file remains after invalid input, the other that an existing store keeps its records.
+
+Commands run on Python 3.12, Darwin: `uv run --locked ruff check src tests`, `ruff format --check src tests`, `pytest -q --cov` and `scripts/check_public_docs.py`. Observed: **46 tests passed** with 91.82% branch-aware coverage; the other checks passed. On the previous code, the first new test fails and the second passes, because existing records were already safe. This supersedes the earlier limit about empty store files, which applied to invalid input only.
+
+Still missing: concurrent imports and interrupted writes are not tested; `reconcile` does not read from the store.
 
 ## Relationship to the full plan
 

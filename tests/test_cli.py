@@ -92,6 +92,25 @@ def test_missing_input_does_not_create_a_store(tmp_path, capsys):
     assert not database.exists()
 
 
+def test_invalid_input_does_not_leave_a_new_store(tmp_path, capsys):
+    database = tmp_path / "store.db"
+    bad = tmp_path / "invalid.json"
+    bad.write_text("{}")
+    status, error, _ = run_import(bad, database, capsys)
+    assert (status, error["code"]) == (2, "invalid_input")
+    assert not database.exists()
+
+
+def test_invalid_input_keeps_an_existing_store(tmp_path, capsys):
+    database = tmp_path / "store.db"
+    run_import(CLEAN, database, capsys)
+    bad = tmp_path / "invalid.json"
+    bad.write_text("{}")
+    status, _, _ = run_import(bad, database, capsys)
+    assert status == 2
+    assert (rows(database, "bundles"), rows(database, "deliveries")) == (1, 1)
+
+
 def test_file_that_is_not_a_store_is_reported_and_left_unchanged(tmp_path, capsys):
     database = tmp_path / "notes.txt"
     database.write_text("not a database " * 100)

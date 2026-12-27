@@ -19,6 +19,8 @@ def _error(code, message, status):
 def _import(source, database):
     if not source.exists():
         raise ContractError("input path does not exist")
+    # Validate before touching the store so invalid input never creates a file.
+    core.validate_bundle(core.import_csv(source) if source.is_dir() else read_json(source))
     store = BundleStore(database)
     try:
         outcome = store.import_path(source)
