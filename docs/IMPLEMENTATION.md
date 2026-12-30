@@ -52,9 +52,11 @@ Still missing: concurrent imports and interrupted writes are not tested; `reconc
 
 ## Multiline CSV provenance tests — 30 December 2026
 
-Added `tests/test_csv_provenance.py` (5 test cases, including one that leading zeros are still accepted). One code change: the CSV importer now rejects an `amount_minor` with more than 19 significant digits (leading zeros are still accepted and ignored). This only bounds the text before `int()`; the per-record value limit of 1,000,000,000,000 is still enforced later by bundle validation. An oversized amount fails with the documented "CSV amount must be integer minor units" error instead of reaching `int()`; a 5,000-digit value previously raised a bare `ValueError` from the interpreter's integer-size limit. One copies the clean-settled CSV fixture, adds an invoice whose quoted `invoice_number` spans two physical lines, and checks that the following invoice reports its true physical start row (rows 2, 3 and 5) with unchanged record pointers and the embedded newline preserved. The second runs the same file with CRLF line endings and expects the same rows.
+The importer checks the original CSV field for ASCII digits, strips leading zeros, then converts at most 19 significant digits. This lets a valid amount with 5,000 leading zeros pass without hitting Python's integer conversion limit. A 5,000-digit string of nines raises the documented contract error. Bundle validation still enforces the per-record limit of 1,000,000,000,000 minor units.
 
-Commands to run: `uv run --locked ruff check src tests`, `uv run --locked ruff format --check src tests`, `uv run --locked pytest -q`. Observed: **51 tests passed** (46 earlier plus 5 new cases) and the documentation check passed. The multiline and CRLF tests passed on the existing importer, so they confirm current behavior; the oversized-amount cases cover the change above.
+The six cases in [test_csv_provenance.py](../tests/test_csv_provenance.py) cover quoted multiline invoice numbers under LF and CRLF, amounts of 20 and 5,000 significant digits, and valid amounts with 22 and 5,000 leading zeros. Invoice records start on physical rows 2, 3 and 5 even when the second invoice spans two lines.
+
+On Python 3.12.13, the 5,000-zero case reproduced the conversion error before the fix. After the fix, all 52 tests passed along with Ruff lint and format checks and the public documentation check.
 
 Still missing: multiline fields in the other three CSV tables, a quoted field ending the file without a final newline, and lone-CR line endings.
 
@@ -72,7 +74,7 @@ All example records and observations are synthetic. No network integration or ex
 
 ## Next implementation steps
 
-1. Persist runs/findings and add physical multiline CSV provenance tests (source hashes, repeat/conflict handling and CLI import exist; see above).
+1. Persist runs/findings and extend multiline CSV coverage to the other tables (source hashes, repeat/conflict handling and CLI import exist; see above).
 2. Implement the specified conservative fallback matcher with ambiguity tests, then append reviewer decisions without changing source findings.
 3. Add a faithful escaped export and complete the independent evaluation projection before expanding the corpus.
 

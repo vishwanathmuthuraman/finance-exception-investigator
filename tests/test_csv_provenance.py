@@ -53,10 +53,11 @@ def test_oversized_csv_amount_is_a_contract_error(tmp_path, digits):
         import_csv(directory)
 
 
-def test_leading_zeros_in_csv_amount_are_still_accepted(tmp_path):
+@pytest.mark.parametrize("padding", [22, 5000])
+def test_leading_zeros_in_csv_amount_are_still_accepted(tmp_path, padding):
     directory = _copy(tmp_path)
     path = directory / "invoices.csv"
-    text = path.read_bytes().decode().replace(",10000", ",000000000000000000000010000")
+    text = path.read_bytes().decode().replace(",10000", "," + "0" * padding + "10000")
     path.write_bytes(text.encode())
     assert import_csv(directory)["invoices"][0]["amount_minor"] == 10000
 
