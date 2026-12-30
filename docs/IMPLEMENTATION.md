@@ -50,6 +50,16 @@ Commands run on Python 3.12, Darwin: `uv run --locked ruff check src tests`, `ru
 
 Still missing: concurrent imports and interrupted writes are not tested; `reconcile` does not read from the store.
 
+## Multiline CSV provenance tests — 30 December 2026
+
+The importer checks the original CSV field for ASCII digits, strips leading zeros, then converts at most 19 significant digits. This lets a valid amount with 5,000 leading zeros pass without hitting Python's integer conversion limit. A 5,000-digit string of nines raises the documented contract error. Bundle validation still enforces the per-record limit of 1,000,000,000,000 minor units.
+
+The six cases in [test_csv_provenance.py](../tests/test_csv_provenance.py) cover quoted multiline invoice numbers under LF and CRLF, amounts of 20 and 5,000 significant digits, and valid amounts with 22 and 5,000 leading zeros. Invoice records start on physical rows 2, 3 and 5 even when the second invoice spans two lines.
+
+On Python 3.12.13, the 5,000-zero case reproduced the conversion error before the fix. After the fix, all 52 tests passed along with Ruff lint and format checks and the public documentation check.
+
+Still missing: multiline fields in the other three CSV tables, a quoted field ending the file without a final newline, and lone-CR line endings.
+
 ## Relationship to the full plan
 
 M1 and M2 have initial importer/reconciler evidence; M3 has field citations only. Storage idempotency, review workflow and the comparative study remain pending.
@@ -64,7 +74,7 @@ All example records and observations are synthetic. No network integration or ex
 
 ## Next implementation steps
 
-1. Persist runs/findings and add physical multiline CSV provenance tests (source hashes, repeat/conflict handling and CLI import exist; see above).
+1. Persist runs/findings and extend multiline CSV coverage to the other tables (source hashes, repeat/conflict handling and CLI import exist; see above).
 2. Implement the specified conservative fallback matcher with ambiguity tests, then append reviewer decisions without changing source findings.
 3. Add a faithful escaped export and complete the independent evaluation projection before expanding the corpus.
 

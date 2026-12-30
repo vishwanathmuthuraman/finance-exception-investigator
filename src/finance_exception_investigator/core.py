@@ -87,9 +87,11 @@ def import_csv(directory):
                     raise ContractError("inconsistent CSV bundle metadata")
                 metadata = current
                 record = {key: row[key] for key in FIELDS[kind]}
-                if not re.fullmatch(r"[0-9]+", record["amount_minor"]):
+                amount_text = record["amount_minor"]
+                significant = amount_text.lstrip("0")
+                if not re.fullmatch(r"[0-9]+", amount_text) or len(significant) > 19:
                     raise ContractError("CSV amount must be integer minor units")
-                record["amount_minor"] = int(record["amount_minor"])
+                record["amount_minor"] = int(significant or "0")
                 for reference in ("invoice_ref", "payment_ref"):
                     if reference in record and record[reference] == "":
                         record[reference] = None
