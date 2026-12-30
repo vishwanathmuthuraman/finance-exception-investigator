@@ -50,6 +50,14 @@ Commands run on Python 3.12, Darwin: `uv run --locked ruff check src tests`, `ru
 
 Still missing: concurrent imports and interrupted writes are not tested; `reconcile` does not read from the store.
 
+## Multiline CSV provenance tests — 30 December 2026
+
+Added `tests/test_csv_provenance.py` (5 test cases, including one that leading zeros are still accepted). One code change: the CSV importer now rejects an `amount_minor` with more than 19 significant digits (leading zeros are still accepted and ignored). This only bounds the text before `int()`; the per-record value limit of 1,000,000,000,000 is still enforced later by bundle validation. An oversized amount fails with the documented "CSV amount must be integer minor units" error instead of reaching `int()`; a 5,000-digit value previously raised a bare `ValueError` from the interpreter's integer-size limit. One copies the clean-settled CSV fixture, adds an invoice whose quoted `invoice_number` spans two physical lines, and checks that the following invoice reports its true physical start row (rows 2, 3 and 5) with unchanged record pointers and the embedded newline preserved. The second runs the same file with CRLF line endings and expects the same rows.
+
+Commands to run: `uv run --locked ruff check src tests`, `uv run --locked ruff format --check src tests`, `uv run --locked pytest -q`. Observed: **51 tests passed** (46 earlier plus 5 new cases) and the documentation check passed. The multiline and CRLF tests passed on the existing importer, so they confirm current behavior; the oversized-amount cases cover the change above.
+
+Still missing: multiline fields in the other three CSV tables, a quoted field ending the file without a final newline, and lone-CR line endings.
+
 ## Relationship to the full plan
 
 M1 and M2 have initial importer/reconciler evidence; M3 has field citations only. Storage idempotency, review workflow and the comparative study remain pending.
